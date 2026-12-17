@@ -95,7 +95,11 @@ def save_notification_history(path, data):
         json.dump(data, f)
 
 
-def check_exchanges(search, secrets, headers, notified_flag):
+def check_exchanges(search, secrets, headers, notified_flag, first_run=None):
+    """first_run: {history_key: [(home_id, search_name), ...]} for keys with no
+    history before this run. Their homes are collected there and announced
+    later in one summary message (see send_first_run_summaries) instead of
+    one message per home."""
     url = "https://bff.homeexchange.com/search/homes?offset=0&limit=100"
     payload = {
         "search_query": {
@@ -169,11 +173,67 @@ def check_exchanges(search, secrets, headers, notified_flag):
     if not homes_list:
         return
 
+    key = history_key(search)
     for x in homes_list:
         home_id = x.get("homeId") or x.get("id")
-        known_ids = json_data["homes"].get(history_key(search), [])
+        if home_id is None:
+            continue
+        if first_run is not None and key in first_run:
+            if home_id not in [h for h, _ in first_run[key]]:
+                first_run[key].append((home_id, search["name"]))
+            continue
+        known_ids = json_data["homes"].get(key, [])
         if home_id not in known_ids:
             notify_new_home(home_id, search, secrets, notified_flag)
+
+
+def send_telegram(secrets, text, silent=False):
+    # POST, so long texts and special characters are sent intact.
+    try:
+        requests.post(
+            f"https://api.telegram.org/bot{secrets['telegram_token']}/sendMessage",
+            data={"chat_id": secrets["telegram_chat_id"], "text": text,
+                  "disable_web_page_preview": "true",
+                  "disable_notification": "true" if silent else "false"},
+            timeout=15,
+        )
+    except Exception:
+        pass
+
+
+def send_first_run_summaries(first_run, secrets, notified_flag):
+    """One message per new search (history_key) listing every home it already
+    finds, then record them so later runs only announce new ones."""
+    for key, found in first_run.items():
+        if not found:
+            continue
+        notified_flag["value"] = True
+        if len(found) == 1:
+            home_id, name = found[0]
+            notify_new_home(home_id, {"name": name, "history_key": key}, secrets, notified_flag)
+            continue
+        lines = [f"{key}: {len(found)} homes already available (first check). "
+                 f"From now on you get a message only for new ones."]
+        last_name = None
+        for home_id, name in found:
+            if name != last_name and name != key:
+                lines.append(f"\n{name}:")
+            last_name = name
+            lines.append(f"https://www.homeexchange.com/homes/view/{home_id}")
+        chunks, cur = [], ""
+        for line in lines:  # Telegram caps a message at 4096 characters
+            if len(cur) + len(line) + 1 > 3900:
+                chunks.append(cur)
+                cur = ""
+            cur += line + "\n"
+        chunks.append(cur)
+        for i, chunk in enumerate(chunks):
+            send_telegram(secrets, chunk if len(chunks) == 1 else f"({i + 1}/{len(chunks)}) {chunk}")
+        print("\n".join(lines))
+        data = load_notification_history(secrets['notification_history_file'])
+        ids = data["homes"].setdefault(key, [])
+        ids.extend(h for h, _ in found if h not in ids)
+        save_notification_history(secrets['notification_history_file'], data)
 
 
 def add_id_to_history(secrets, search_name, id_to_add):
@@ -243,9 +303,17 @@ def main():
     headers = build_home_exchange_headers(secrets)
     notified_flag = {"value": False}
 
+    known_keys = set(load_notification_history(secrets['notification_history_file'])["homes"])
+    first_run = {}
+    for search in searches:
+        if search.get("active") is True and history_key(search) not in known_keys:
+            first_run.setdefault(history_key(search), [])
+
     for search in searches:
         if search.get("active") is True:
-            check_exchanges(search, secrets, headers, notified_flag)
+            check_exchanges(search, secrets, headers, notified_flag, first_run)
+
+    send_first_run_summaries(first_run, secrets, notified_flag)
 
     if not notified_flag["value"]:
         now = datetime.now()

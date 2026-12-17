@@ -54,6 +54,10 @@ The `from`/`to` range means "free for the whole range", so for a flexible
 trip use several short windows (the Menorca search uses nine 3-night windows,
 one per week, June-July 2027). `flexibility` does not change the results.
 
+The first time a search (or `history_key`) finds homes, it sends **one**
+Telegram message listing all of them, grouped by window, instead of one
+message per home; later runs announce each new home on its own.
+
 Run it:
 
 ```bash
