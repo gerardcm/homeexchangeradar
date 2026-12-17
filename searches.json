@@ -1,5 +1,149 @@
 [
-    {
+{
+    "active": true,
+    "name": "Menorca 2027 01 Jun-04 Jun",
+    "history_key": "Menorca summer 2027",
+    "bounds": {
+        "ne": {
+            "lat": 40.1,
+            "lon": 4.33
+        },
+        "sw": {
+            "lat": 39.79,
+            "lon": 3.78
+        }
+    },
+    "from": "2027-06-01",
+    "to": "2027-06-04"
+},{
+    "active": true,
+    "name": "Menorca 2027 08 Jun-11 Jun",
+    "history_key": "Menorca summer 2027",
+    "bounds": {
+        "ne": {
+            "lat": 40.1,
+            "lon": 4.33
+        },
+        "sw": {
+            "lat": 39.79,
+            "lon": 3.78
+        }
+    },
+    "from": "2027-06-08",
+    "to": "2027-06-11"
+},{
+    "active": true,
+    "name": "Menorca 2027 15 Jun-18 Jun",
+    "history_key": "Menorca summer 2027",
+    "bounds": {
+        "ne": {
+            "lat": 40.1,
+            "lon": 4.33
+        },
+        "sw": {
+            "lat": 39.79,
+            "lon": 3.78
+        }
+    },
+    "from": "2027-06-15",
+    "to": "2027-06-18"
+},{
+    "active": true,
+    "name": "Menorca 2027 22 Jun-25 Jun",
+    "history_key": "Menorca summer 2027",
+    "bounds": {
+        "ne": {
+            "lat": 40.1,
+            "lon": 4.33
+        },
+        "sw": {
+            "lat": 39.79,
+            "lon": 3.78
+        }
+    },
+    "from": "2027-06-22",
+    "to": "2027-06-25"
+},{
+    "active": true,
+    "name": "Menorca 2027 29 Jun-02 Jul",
+    "history_key": "Menorca summer 2027",
+    "bounds": {
+        "ne": {
+            "lat": 40.1,
+            "lon": 4.33
+        },
+        "sw": {
+            "lat": 39.79,
+            "lon": 3.78
+        }
+    },
+    "from": "2027-06-29",
+    "to": "2027-07-02"
+},{
+    "active": true,
+    "name": "Menorca 2027 06 Jul-09 Jul",
+    "history_key": "Menorca summer 2027",
+    "bounds": {
+        "ne": {
+            "lat": 40.1,
+            "lon": 4.33
+        },
+        "sw": {
+            "lat": 39.79,
+            "lon": 3.78
+        }
+    },
+    "from": "2027-07-06",
+    "to": "2027-07-09"
+},{
+    "active": true,
+    "name": "Menorca 2027 13 Jul-16 Jul",
+    "history_key": "Menorca summer 2027",
+    "bounds": {
+        "ne": {
+            "lat": 40.1,
+            "lon": 4.33
+        },
+        "sw": {
+            "lat": 39.79,
+            "lon": 3.78
+        }
+    },
+    "from": "2027-07-13",
+    "to": "2027-07-16"
+},{
+    "active": true,
+    "name": "Menorca 2027 20 Jul-23 Jul",
+    "history_key": "Menorca summer 2027",
+    "bounds": {
+        "ne": {
+            "lat": 40.1,
+            "lon": 4.33
+        },
+        "sw": {
+            "lat": 39.79,
+            "lon": 3.78
+        }
+    },
+    "from": "2027-07-20",
+    "to": "2027-07-23"
+},{
+    "active": true,
+    "name": "Menorca 2027 27 Jul-30 Jul",
+    "history_key": "Menorca summer 2027",
+    "bounds": {
+        "ne": {
+            "lat": 40.1,
+            "lon": 4.33
+        },
+        "sw": {
+            "lat": 39.79,
+            "lon": 3.78
+        }
+    },
+    "from": "2027-07-27",
+    "to": "2027-07-30"
+},    {
     "active": true,
     "name": "PAris maison and object large",
     "bounds": {

@@ -42,6 +42,18 @@ for no filter at all, which also includes reciprocal homes.
 }
 ```
 
+Several searches can share one notification history with `"history_key"`
+(e.g. weekly date windows of the same trip), so a home that shows up in more
+than one window is announced only once:
+
+```json
+{ "name": "Menorca 2027 01 Jun-04 Jun", "history_key": "Menorca summer 2027", "...": "..." }
+```
+
+The `from`/`to` range means "free for the whole range", so for a flexible
+trip use several short windows (the Menorca search uses nine 3-night windows,
+one per week, June-July 2027). `flexibility` does not change the results.
+
 Run it:
 
 ```bash

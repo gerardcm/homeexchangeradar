@@ -77,6 +77,12 @@ def build_home_exchange_headers(secrets):
     }
 
 
+def history_key(search):
+    # Searches that share a "history_key" (e.g. several date windows of one
+    # trip) share their notified-homes list, so a home is announced once.
+    return search.get("history_key") or search["name"]
+
+
 def load_notification_history(path):
     if not os.path.exists(path):
         return {"homes": {}, "calendars": {}}
@@ -165,7 +171,7 @@ def check_exchanges(search, secrets, headers, notified_flag):
 
     for x in homes_list:
         home_id = x.get("homeId") or x.get("id")
-        known_ids = json_data["homes"].get(search["name"], [])
+        known_ids = json_data["homes"].get(history_key(search), [])
         if home_id not in known_ids:
             notify_new_home(home_id, search, secrets, notified_flag)
 
@@ -202,7 +208,7 @@ def notify_new_home(home_id, search, secrets, notified_flag):
     except Exception:
         pass
     print(message)
-    add_id_to_history(secrets, search['name'], home_id)
+    add_id_to_history(secrets, history_key(search), home_id)
 
 
 def check_calendar(home_id, secrets):
