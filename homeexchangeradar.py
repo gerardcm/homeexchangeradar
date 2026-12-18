@@ -16,6 +16,9 @@ site's own exchange-type filters: "all" ("All types"), "gp" ("Guest
 points"), or both. Leave it unset for no filter at all -- see
 EXCHANGE_TYPE_TOKENS below.
 
+A search can also set "home_type": "house" (houses only) or "apartment"
+(apartments only) -- see HOME_TYPE_TOKENS below. Unset = both.
+
 TODO Calendar check
 """
 
@@ -43,6 +46,15 @@ SECRETS_PATH = os.environ.get("HOMEEXCHANGERADAR_SECRETS", os.path.join(SCRIPT_D
 EXCHANGE_TYPE_TOKENS = {
     "all": "available",
     "gp": "guest-wanted",
+}
+
+# search["home_type"] -> value for search_query.home.type. Not shown in the
+# site's filters; found by testing the API on 2026-12-18 (Menorca, 1-4 Jun
+# 2027: 34 unfiltered = 18 "home" (all "House ..." titles) + 16 "flat"
+# (all "Apartment ..."); other strings return 0, non-strings HTTP 500).
+HOME_TYPE_TOKENS = {
+    "house": "home",
+    "apartment": "flat",
 }
 
 
@@ -117,6 +129,15 @@ def check_exchanges(search, secrets, headers, notified_flag, first_run=None):
             "extended": False
         }
     }
+
+    home_type = search.get("home_type")
+    if home_type:
+        api_value = HOME_TYPE_TOKENS.get(home_type)
+        if api_value is None:
+            print(f"Unknown home_type {home_type!r} for search {search['name']!r} "
+                  f"(expected one of {sorted(HOME_TYPE_TOKENS)}), ignoring it", file=sys.stderr)
+        else:
+            payload["search_query"]["home"]["type"] = api_value
 
     try:
         flexibility = int(search.get("flexibility", 0))

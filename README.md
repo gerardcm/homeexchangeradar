@@ -42,6 +42,10 @@ for no filter at all, which also includes reciprocal homes.
 }
 ```
 
+`"home_type": "house"` keeps only houses, `"apartment"` only apartments
+(sent as `home.type` = `home` / `flat`; the site has no such chip, found by
+testing the API on 2026-12-18). Leave it out for both.
+
 Several searches can share one notification history with `"history_key"`
 (e.g. weekly date windows of the same trip), so a home that shows up in more
 than one window is announced only once:
