@@ -155,6 +155,7 @@
 },    {
     "active": true,
     "name": "PAris maison and object large",
+    "history_key": "Paris Maison&Objet 8-12 Jan 2027",
     "bounds": {
         "ne": {
             "lat": 48.89249335826246,
@@ -170,6 +171,7 @@
 },{
     "active": true,
     "name": "PAris maison and object",
+    "history_key": "Paris Maison&Objet 8-12 Jan 2027",
     "bounds": {
         "ne": {
             "lat": 48.884606882988805,

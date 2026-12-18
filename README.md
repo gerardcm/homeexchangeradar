@@ -46,6 +46,14 @@ for no filter at all, which also includes reciprocal homes.
 (sent as `home.type` = `home` / `flat`; the site has no such chip, found by
 testing the API on 2026-12-18). Leave it out for both.
 
+**Exact dates.** HomeExchange's date filter also returns homes that are not
+free every night (Paris 8-12 Jan 2027: 376 results, 335 free each night). A
+search of 2-14 nights therefore also runs one single-night search per night and
+keeps only homes found in all of them. `"exact_dates": false` turns this off.
+All result pages are read (up to 1.000 homes; before, only the first 100).
+When one run finds more than 5 new homes for a search, they come in one
+summary message instead of one message each.
+
 Several searches can share one notification history with `"history_key"`
 (e.g. weekly date windows of the same trip), so a home that shows up in more
 than one window is announced only once:

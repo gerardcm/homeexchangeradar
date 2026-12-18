@@ -25,7 +25,7 @@ TODO Calendar check
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import requests
 
@@ -107,11 +107,14 @@ def save_notification_history(path, data):
         json.dump(data, f)
 
 
-def check_exchanges(search, secrets, headers, notified_flag, first_run=None):
+def check_exchanges(search, secrets, headers, notified_flag, first_run=None, new_found=None):
     """first_run: {history_key: [(home_id, search_name), ...]} for keys with no
     history before this run. Their homes are collected there and announced
     later in one summary message (see send_first_run_summaries) instead of
-    one message per home."""
+    one message per home.
+    new_found: {history_key: [(home_id, search_name), ...]} collects new homes
+    of known keys; main() sends them one by one, or as one summary when a run
+    finds more than MAX_SINGLE_MESSAGES for a key."""
     url = "https://bff.homeexchange.com/search/homes?offset=0&limit=100"
     payload = {
         "search_query": {
@@ -172,27 +175,27 @@ def check_exchanges(search, secrets, headers, notified_flag, first_run=None):
             "date_range": {"from": search["from"], "to": search["to"]},
         }
 
-    try:
-        resp = requests.post(url, headers=headers, data=json.dumps(payload), timeout=15)
-    except requests.RequestException:
-        return
-
-    content_type = resp.headers.get('Content-Type', '')
-    if resp.status_code != 200:
-        return
-    if 'application/json' not in content_type.lower():
-        return
-
-    try:
-        homes = resp.json()
-    except ValueError:
-        return
-
-    json_data = load_notification_history(secrets['notification_history_file'])
-
-    homes_list = homes.get("homes") if isinstance(homes, dict) else None
+    homes_list = fetch_homes(url, headers, payload)
     if not homes_list:
         return
+
+    # The API's date_range also returns homes that are not free every night
+    # (Paris 8-12 Jan 2027: 376 results, only 335 free each single night).
+    # Keep only homes that also show up in a one-night search for every
+    # night of the stay. Opt out with "exact_dates": false.
+    nights = stay_nights(search)
+    if nights and search.get("exact_dates", True):
+        for night_from, night_to in nights:
+            night_payload = json.loads(json.dumps(payload))
+            night_payload["search_query"]["availability"] = {
+                "date_range": {"from": night_from, "to": night_to}}
+            night_homes = fetch_homes(url, headers, night_payload)
+            if night_homes is None:
+                return  # a failed check must not notify anything
+            free = {x.get("homeId") or x.get("id") for x in night_homes}
+            homes_list = [x for x in homes_list if (x.get("homeId") or x.get("id")) in free]
+
+    json_data = load_notification_history(secrets['notification_history_file'])
 
     key = history_key(search)
     for x in homes_list:
@@ -204,8 +207,57 @@ def check_exchanges(search, secrets, headers, notified_flag, first_run=None):
                 first_run[key].append((home_id, search["name"]))
             continue
         known_ids = json_data["homes"].get(key, [])
-        if home_id not in known_ids:
+        if home_id in known_ids:
+            continue
+        if new_found is not None:
+            found = new_found.setdefault(key, [])
+            if home_id not in [h for h, _ in found]:
+                found.append((home_id, search["name"]))
+        else:
             notify_new_home(home_id, search, secrets, notified_flag)
+
+
+MAX_RESULTS = 1000  # pages of 100; the API returned at most 100 per call
+
+
+def fetch_homes(url, headers, payload):
+    """All result pages of one search, or None if any call fails."""
+    homes, offset = [], 0
+    base = url.split("?")[0]
+    while offset < MAX_RESULTS:
+        try:
+            resp = requests.post(f"{base}?offset={offset}&limit=100", headers=headers,
+                                 data=json.dumps(payload), timeout=15)
+        except requests.RequestException:
+            return None
+        if resp.status_code != 200 or 'application/json' not in resp.headers.get('Content-Type', '').lower():
+            return None
+        try:
+            data = resp.json()
+        except ValueError:
+            return None
+        page = data.get("homes") if isinstance(data, dict) else None
+        if not page:
+            break
+        homes.extend(page)
+        offset += 100
+        if offset >= (data.get("total") or 0):
+            break
+    return homes
+
+
+def stay_nights(search, max_nights=14):
+    """[(night, next day), ...] for a dated search of 2..max_nights nights."""
+    try:
+        start = datetime.strptime(search.get("from") or "", "%Y-%m-%d")
+        end = datetime.strptime(search.get("to") or "", "%Y-%m-%d")
+    except ValueError:
+        return []
+    count = (end - start).days
+    if count < 2 or count > max_nights:
+        return []
+    return [((start + timedelta(days=i)).strftime("%Y-%m-%d"),
+             (start + timedelta(days=i + 1)).strftime("%Y-%m-%d")) for i in range(count)]
 
 
 def send_telegram(secrets, text, silent=False):
@@ -222,7 +274,12 @@ def send_telegram(secrets, text, silent=False):
         pass
 
 
-def send_first_run_summaries(first_run, secrets, notified_flag):
+MAX_SINGLE_MESSAGES = 5
+
+
+def send_first_run_summaries(first_run, secrets, notified_flag,
+                             header="{key}: {n} homes already available (first check). "
+                                    "From now on you get a message only for new ones."):
     """One message per new search (history_key) listing every home it already
     finds, then record them so later runs only announce new ones."""
     for key, found in first_run.items():
@@ -233,8 +290,7 @@ def send_first_run_summaries(first_run, secrets, notified_flag):
             home_id, name = found[0]
             notify_new_home(home_id, {"name": name, "history_key": key}, secrets, notified_flag)
             continue
-        lines = [f"{key}: {len(found)} homes already available (first check). "
-                 f"From now on you get a message only for new ones."]
+        lines = [header.format(key=key, n=len(found))]
         last_name = None
         for home_id, name in found:
             if name != last_name and name != key:
@@ -330,11 +386,22 @@ def main():
         if search.get("active") is True and history_key(search) not in known_keys:
             first_run.setdefault(history_key(search), [])
 
+    new_found = {}
     for search in searches:
         if search.get("active") is True:
-            check_exchanges(search, secrets, headers, notified_flag, first_run)
+            check_exchanges(search, secrets, headers, notified_flag, first_run, new_found)
 
     send_first_run_summaries(first_run, secrets, notified_flag)
+
+    many = {}
+    for key, found in new_found.items():
+        if len(found) > MAX_SINGLE_MESSAGES:
+            many[key] = found
+        else:
+            for home_id, name in found:
+                notify_new_home(home_id, {"name": name, "history_key": key}, secrets, notified_flag)
+    send_first_run_summaries(many, secrets, notified_flag,
+                             header="{key}: {n} new homes in this check.")
 
     if not notified_flag["value"]:
         now = datetime.now()
